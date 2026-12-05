@@ -1,0 +1,22 @@
+{
+  "name": "netpulse-ai",
+  "version": "2.0.0",
+  "description": "NetPulse AI — Evidence-Based Network Diagnostics Platform",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "install-all": "npm install --prefix server && npm install --prefix client",
+    "dev:server": "npm run dev --prefix server",
+    "dev:client": "npm run dev --prefix client",
+    "dev": "concurrently \"npm run dev:server\" \"npm run dev:client\"",
+    "build:server": "npm run build --prefix server",
+    "build:client": "npm run build --prefix client",
+    "build": "npm run build:server && npm run build:client",
+    "start": "npm start --prefix server",
+    "seed": "npm run seed --prefix server"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  }
+}
