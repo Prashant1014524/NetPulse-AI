@@ -104,7 +104,8 @@ jobs:
             local suffix=$2
             local image="$repository-$suffix:sha-$GITHUB_SHA"
             docker tag "$source" "$image"
-            docker push "$image"
+            docker push --platform linux/amd64 "$image"
+            docker buildx imagetools inspect "$image"
             printf -- '- %s\n' "$image" >> "$GITHUB_STEP_SUMMARY"
           }
           publish_image netpulse-app:local app
