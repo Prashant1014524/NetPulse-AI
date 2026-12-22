@@ -4,38 +4,38 @@ WORKDIR /app
 COPY package*.json ./
 RUN npm ci
 
-COPY server/package*.json ./server/
-RUN npm ci --prefix server
+COPY backend/package*.json ./backend/
+RUN npm ci --prefix backend
 
-COPY client/package*.json ./client/
-RUN npm ci --prefix client
+COPY frontend/package*.json ./frontend/
+RUN npm ci --prefix frontend
 
-COPY . .
+COPY backend/ ./backend/
+COPY frontend/ ./frontend/
+COPY data/ ./data/
+COPY prompts/ ./prompts/
 RUN npm run build
-RUN npm prune --omit=dev --prefix server
+RUN npm prune --omit=dev --prefix backend
 
 FROM node:22-bookworm-slim AS runtime
 WORKDIR /app
 ENV NODE_ENV=production
 ENV PORT=5002
 
-RUN apt-get update \
-  && apt-get install -y --no-install-recommends python3 \
-  && rm -rf /var/lib/apt/lists/* \
-  && groupadd --system app \
+RUN groupadd --system app \
   && useradd --system --gid app --home-dir /app app
 
-COPY --from=build --chown=app:app /app/server/package.json ./server/package.json
-COPY --from=build --chown=app:app /app/server/node_modules ./server/node_modules
-COPY --from=build --chown=app:app /app/server/dist ./server/dist
-COPY --from=build --chown=app:app /app/server/data ./server/data
-COPY --from=build --chown=app:app /app/client/dist ./client/dist
+COPY --from=build --chown=app:app /app/backend/package.json ./backend/package.json
+COPY --from=build --chown=app:app /app/backend/node_modules ./backend/node_modules
+COPY --from=build --chown=app:app /app/backend/dist ./backend/dist
+COPY --from=build --chown=app:app /app/backend/data ./backend/data
+COPY --from=build --chown=app:app /app/frontend/dist ./frontend/dist
 COPY --from=build --chown=app:app /app/data ./data
-COPY --from=build --chown=app:app /app/rule-engine ./rule-engine
 COPY --from=build --chown=app:app /app/prompts ./prompts
+COPY --chown=app:app scripts/smoke.mjs ./scripts/smoke.mjs
 
-RUN mkdir -p /app/server/data/runtime && chown -R app:app /app/server/data/runtime
+RUN mkdir -p /app/backend/data/runtime && chown -R app:app /app/backend/data/runtime
 USER app
 
 EXPOSE 5002
-CMD ["node", "server/dist/index.js"]
+CMD ["node", "backend/dist/index.js"]

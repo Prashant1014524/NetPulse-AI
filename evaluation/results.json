@@ -1,0 +1,32 @@
+{
+  "source": "simulated",
+  "dataset_version": "netpulse-telemetry-sim-v1",
+  "seed": 42,
+  "history_samples": 25,
+  "test_samples": 95,
+  "score_threshold": 4,
+  "environment": {
+    "python": "3.14.6",
+    "architecture": "AMD64"
+  },
+  "metrics": {
+    "fixed-threshold-v1": {
+      "true_positive": 12,
+      "false_positive": 0,
+      "true_negative": 71,
+      "false_negative": 12,
+      "precision": 1.0,
+      "recall": 0.5,
+      "f1": 0.6666666666666666
+    },
+    "median-mad-v1": {
+      "true_positive": 24,
+      "false_positive": 0,
+      "true_negative": 71,
+      "false_negative": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1": 1.0
+    }
+  }
+}

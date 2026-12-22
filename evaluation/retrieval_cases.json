@@ -1,0 +1,12 @@
+[
+  {"question": "Address assignment fails at the end of the morning as lease capacity is used up.", "expected": "NS-012"},
+  {"question": "Phones plugged into the switch get no lease while PCs work like usual.", "expected": "NS-021"},
+  {"question": "The old primary gateway returns but the standby keeps forwarding.", "expected": "NS-032"},
+  {"question": "A recently added static path points at a router that can't deliver the packets.", "expected": "NS-013"},
+  {"question": "The default untagged VLAN number differs at the two ends of a switch link.", "expected": "NS-014"},
+  {"question": "A repeated up/down syslog on a switch uplink corresponds to brief outages.", "expected": "NS-022"},
+  {"question": "The corporate SSID rejects everyone because the central authentication server won't answer.", "expected": "NS-016"},
+  {"question": "A host's address keeps changing which physical device it resolves to in the ARP table.", "expected": "NS-011"},
+  {"question": "What timer should I compare?", "history": ["The IPSec tunnel rekeys at different intervals on the two peers."], "expected": "NS-027"},
+  {"question": "What is the recommended recipe for strawberry cheesecake?", "expected": null}
+]

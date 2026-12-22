@@ -7,4 +7,5 @@ build/
 .vscode/
 __pycache__/
 *.pyc
-server/data/runtime/
+backend/data/runtime/
+.venv/

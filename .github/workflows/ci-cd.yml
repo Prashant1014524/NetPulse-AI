@@ -1,0 +1,112 @@
+name: NetPulse AI CI/CD
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+concurrency:
+  group: netpulse-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Build and test both Compose stacks
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      NETPULSE_SOURCE_URL: ${{ github.server_url }}/${{ github.repository }}
+    steps:
+      - name: Check out source
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+
+      - name: Audit runtime dependencies
+        run: |
+          npm audit --prefix backend --omit=dev --audit-level=high
+          npm audit --prefix frontend --omit=dev --audit-level=high
+
+      - name: Test the standard Compose stack
+        run: |
+          mkdir -p "$RUNNER_TEMP/netpulse-ci"
+          bash scripts/test-compose-ci.sh base 2>&1 | tee "$RUNNER_TEMP/netpulse-ci/standard.log"
+
+      - name: Test AI phases 1–5 and collect benchmarks
+        run: |
+          bash scripts/test-compose-ci.sh ai "$RUNNER_TEMP/netpulse-ci" 2>&1 | tee "$RUNNER_TEMP/netpulse-ci/ai.log"
+          {
+            echo '### AI integration checks'
+            grep -E '^Phases? ' "$RUNNER_TEMP/netpulse-ci/ai.log" | sed 's/^/- /'
+            echo
+            echo 'Download **netpulse-ci-results** for the test logs and benchmark reports.'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload test logs and benchmark reports
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: netpulse-ci-results
+          path: ${{ runner.temp }}/netpulse-ci/
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Save the tested images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        run: |
+          docker image save netpulse-app:local netpulse-ai-service:local netpulse-ai-service:rag |
+            gzip -1 > "$RUNNER_TEMP/netpulse-images.tar.gz"
+
+      - name: Upload the tested images
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: netpulse-release-images
+          path: ${{ runner.temp }}/netpulse-images.tar.gz
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+  publish:
+    name: Publish tested images to GHCR
+    needs: validate
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      packages: write
+    steps:
+      - name: Download the tested images
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: netpulse-release-images
+          path: ${{ runner.temp }}
+
+      - name: Push images tagged with the commit SHA
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          docker image load --input "$RUNNER_TEMP/netpulse-images.tar.gz"
+          printf '%s' "$GHCR_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+          repository="ghcr.io/${GITHUB_REPOSITORY,,}"
+          publish_image() {
+            local source=$1
+            local suffix=$2
+            local image="$repository-$suffix:sha-$GITHUB_SHA"
+            docker tag "$source" "$image"
+            docker push "$image"
+            printf -- '- %s\n' "$image" >> "$GITHUB_STEP_SUMMARY"
+          }
+          publish_image netpulse-app:local app
+          publish_image netpulse-ai-service:local ai-service
+          publish_image netpulse-ai-service:rag ai-service-rag

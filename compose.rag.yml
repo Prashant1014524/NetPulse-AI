@@ -1,0 +1,14 @@
+services:
+  app:
+    environment:
+      RAG_ENABLED: "true"
+  ai-service:
+    image: ${NETPULSE_RAG_IMAGE:-netpulse-ai-service:rag}
+    build:
+      target: rag
+    healthcheck:
+      start_period: 180s
+    volumes:
+      - rag-data:/app/rag-data
+volumes:
+  rag-data:
